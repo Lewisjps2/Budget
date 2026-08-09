@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Budget Jars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #141d18;
+    --bg-2: #0f1713;
+    --paper: #faf6ea;
+    --paper-2: #f1ead6;
+    --ink: #1d261f;
+    --ink-soft: #4c5850;
+    --brass: #a9812e;
+    --brass-dark: #7c5f22;
+    --jade: #2f6f62;
+    --jade-dark: #1f4c43;
+    --coral: #bf5a3f;
+    --coral-dark: #8f4230;
+    --line: #cdc4a8;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: radial-gradient(ellipse at top, #1b2a22 0%, var(--bg) 45%, var(--bg-2) 100%);
+    color: var(--ink);
+    font-family:'Inter', sans-serif;
+    padding: 28px 14px 60px;
+    min-height:100vh;
+  }
+  .wrap{ max-width: 520px; margin: 0 auto; }
+
+  .eyebrow{
+    text-align:center;
+    color: var(--brass);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    text-align:center;
+    color: var(--paper);
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size: clamp(26px,6vw,34px);
+    line-height:1.15;
+    margin:0 0 6px;
+  }
+  .sub{
+    text-align:center;
+    color:#a9b8ac;
+    font-size:13.5px;
+    margin:0 0 22px;
+    line-height:1.5;
+  }
+
+  .card{
+    background: var(--paper);
+    border-radius:14px;
+    padding:22px 20px;
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,0.55);
+    margin-bottom:16px;
+  }
+
+  label{
+    display:block;
+    font-size:11.5px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+    color:var(--ink-soft);
+    margin-bottom:7px;
+  }
+  .hint{ font-size:12px; color:var(--ink-soft); margin-top:6px; line-height:1.45; }
+
+  .amount-input{
+    display:flex; align-items:center;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    overflow:hidden;
+  }
+  .amount-input span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:20px; color:var(--ink-soft);
+    padding:0 4px 0 14px;
+  }
+  .amount-input input{
+    flex:1; border:0; outline:0; background:transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px; font-weight:600; color:var(--ink);
+    padding:13px 14px 13px 4px; width:100%;
+  }
+  .amount-input input::-webkit-outer-spin-button,
+  .amount-input input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+
+  /* Jars */
+  .jars{ display:flex; flex-direction:column; gap:12px; margin-top: 4px; }
+  .jar{
+    position:relative;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    overflow:hidden;
+  }
+  .jar-top{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 14px 10px;
+    position:relative; z-index:2;
+  }
+  .jar-name{ font-size:14px; font-weight:600; }
+  .jar-type{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; letter-spacing:1px; text-transform:uppercase;
+    padding:2px 7px; border-radius:999px;
+    display:inline-block; margin-left:6px;
+  }
+  .jar-type.saving{ background: rgba(47,111,98,0.14); color: var(--jade-dark); }
+  .jar-type.expense{ background: rgba(191,90,63,0.14); color: var(--coral-dark); }
+  .jar-amt{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:15px; }
+  .jar-meta{
+    padding: 0 14px 12px;
+    font-size:11.5px; color:var(--ink-soft);
+    display:flex; justify-content:space-between;
+    position:relative; z-index:2;
+  }
+  .jar-fill{
+    position:absolute; left:0; bottom:0; top:0; z-index:1;
+    width: 0%;
+    transition: width .25s ease;
+    opacity: 0.16;
+  }
+  .jar-fill.saving{ background: var(--jade); }
+  .jar-fill.expense{ background: var(--coral); }
+  .jar-actions{
+    display:flex; gap:8px; padding: 0 14px 12px;
+    position:relative; z-index:2;
+  }
+  .jar-actions button{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:7px;
+    padding:5px 9px;
+    font-size:11px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .jar-actions button.danger{ color: var(--coral-dark); border-color: var(--coral); }
+
+  .add-jar{
+    margin-top:14px;
+    border:1.5px dashed var(--line);
+    border-radius:10px;
+    padding:14px;
+  }
+  .add-jar .row{ display:flex; gap:8px; margin-bottom:8px; }
+  .add-jar input, .add-jar select{
+    border:1.5px solid var(--line);
+    border-radius:8px;
+    padding:9px 10px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .add-jar input[name="name"]{ flex:2; }
+  .add-jar select{ flex:1; }
+  .add-jar input[name="value"]{ flex:1; }
+  .add-jar-btn{
+    width:100%;
+    border:0; border-radius:8px;
+    background: var(--ink); color: var(--paper);
+    font-weight:600; font-size:13px;
+    padding:10px; cursor:pointer;
+  }
+
+  .summary-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:9px 0; border-bottom:1px dotted var(--line);
+    font-size:14px;
+  }
+  .summary-row:last-child{ border-bottom:0; }
+  .summary-row .val{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
+
+  .total-stamp{
+    margin-top:14px; text-align:center;
+    padding:16px 10px 14px;
+    border:2px solid var(--brass);
+    border-radius:12px;
+    background: rgba(169,129,46,0.06);
+  }
+  .total-stamp.warn{ border-color: var(--coral); background: rgba(191,90,63,0.08); }
+  .total-stamp .tlabel{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:2.5px; text-transform:uppercase;
+    color: var(--brass-dark); margin-bottom:6px;
+  }
+  .total-stamp.warn .tlabel{ color: var(--coral-dark); }
+  .total-stamp .tval{
+    font-family:'Fraunces', serif; font-weight:600; font-size:30px; color:var(--ink);
+  }
+
+  .log-btn{
+    width:100%;
+    border:0; border-radius:10px;
+    background: var(--jade); color:#fff;
+    font-weight:600; font-size:15px;
+    padding:14px; cursor:pointer;
+    margin-top:14px;
+  }
+  .log-btn:disabled{ background:#b7bdb7; cursor:not-allowed; }
+
+  .stats{
+    display:flex; gap:10px; margin-bottom:16px;
+  }
+  .stat{
+    flex:1; background: var(--paper-2);
+    border-radius:12px; padding:14px 12px;
+    text-align:center;
+  }
+  .stat .slabel{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px; letter-spacing:1.3px; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:4px;
+  }
+  .stat .sval{
+    font-family:'Fraunces', serif; font-weight:600; font-size:19px; color:var(--ink);
+  }
+
+  .history-card{ background: var(--paper-2); }
+  .history-card h2{
+    font-family:'Fraunces', serif; font-weight:500; font-size:16px;
+    margin:0 0 12px; color:var(--ink);
+  }
+  .hist-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px dotted var(--line);
+    font-size:13px;
+  }
+  .hist-row:last-child{ border-bottom:0; }
+  .hist-left .date{ font-weight:600; }
+  .hist-left .breakdown{ font-size:11px; color:var(--ink-soft); margin-top:2px; }
+  .hist-right{ text-align:right; }
+  .hist-right .amt{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
+  .hist-del{
+    background:none; border:0; color: var(--coral-dark);
+    font-size:11px; cursor:pointer; margin-left:10px;
+    text-decoration:underline;
+  }
+  .empty{ text-align:center; color:var(--ink-soft); font-size:13px; padding:14px 0; }
+
+  footer{
+    max-width:520px; margin:20px auto 0;
+    color:#8a998e; font-size:11.5px; line-height:1.6;
+    text-align:center; padding:0 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Budget Jars · Weekly Income</div>
+  <h1>Give every dollar a jar</h1>
+  <p class="sub">Plug in whatever lands this week and it splits across your jars automatically — no fixed monthly budget required.</p>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="slabel">Weeks logged</div>
+      <div class="sval" id="stat-weeks">0</div>
+    </div>
+    <div class="stat">
+      <div class="slabel">Total saved</div>
+      <div class="sval" id="stat-saved">$0</div>
+    </div>
+    <div class="stat">
+      <div class="slabel">Avg. income</div>
+      <div class="sval" id="stat-avg">$0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="income">This week's income (what's safe to spend)</label>
+    <div class="amount-input">
+      <span>$</span>
+      <input type="number" id="income" inputmode="decimal" placeholder="0.00">
+    </div>
+    <div class="hint">Use your deposit after tax, ACC and fees — not the raw invoice figure.</div>
+
+    <div class="jars" id="jars"></div>
+
+    <div class="add-jar">
+      <div class="row">
+        <input type="text" name="name" placeholder="Jar name (e.g. Rent)">
+        <select name="type">
+          <option value="expense">Expense</option>
+          <option value="saving">Saving</option>
+        </select>
+      </div>
+      <div class="row">
+        <select name="mode">
+          <option value="percent">% of income</option>
+          <option value="fixed">Fixed $</option>
+        </select>
+        <input type="number" name="value" placeholder="Amount">
+      </div>
+      <button class="add-jar-btn" id="addJarBtn">+ Add jar</button>
+    </div>
+
+    <div class="total-stamp" id="totalStamp">
+      <div class="tlabel">Left unallocated</div>
+      <div class="tval" id="totalVal">$0.00</div>
+    </div>
+
+    <button class="log-btn" id="logBtn">Log this week</button>
+  </div>
+
+  <div class="card history-card">
+    <h2>History</h2>
+    <div id="history"></div>
+  </div>
+</div>
+
+<footer>
+  Saved automatically to this artifact — your jars and history are personal to you and stick around between visits. Nothing is sent anywhere else.
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const nf = n => (isFinite(n)?n:0).toLocaleString('en-NZ', {style:'currency', currency:'NZD'});
+  const uid = () => Math.random().toString(36).slice(2,10);
+
+  const DEFAULT_JARS = [
+    { id: uid(), name: 'Rent / Mortgage', type: 'expense', mode: 'fixed', value: 350 },
+    { id: uid(), name: 'Groceries', type: 'expense', mode: 'fixed', value: 150 },
+    { id: uid(), name: 'Bills & subscriptions', type: 'expense', mode: 'fixed', value: 80 },
+    { id: uid(), name: 'Emergency fund', type: 'saving', mode: 'percent', value: 10 },
+    { id: uid(), name: 'Fun money', type: 'expense', mode: 'percent', value: 10 },
+  ];
+
+  let jars = [];
+  let history = [];
+
+  async function loadState(){
+    try{
+      const j = await window.storage.get('jars');
+      jars = j ? JSON.parse(j.value) : DEFAULT_JARS;
+    }catch(e){ jars = DEFAULT_JARS; }
+    try{
+      const h = await window.storage.get('history');
+      history = h ? JSON.parse(h.value) : [];
+    }catch(e){ history = []; }
+    render();
+  }
+
+  async function saveJars(){
+    try{ await window.storage.set('jars', JSON.stringify(jars)); }
+    catch(e){ console.error('save jars failed', e); }
+  }
+  async function saveHistory(){
+    try{ await window.storage.set('history', JSON.stringify(history)); }
+    catch(e){ console.error('save history failed', e); }
+  }
+
+  function computeAllocations(income){
+    return jars.map(j => {
+      const amt = j.mode === 'percent' ? income * (j.value/100) : j.value;
+      return { ...j, amount: amt };
+    });
+  }
+
+  function renderJars(){
+    const income = parseFloat($('income').value) || 0;
+    const allocs = computeAllocations(income);
+    const container = $('jars');
+    container.innerHTML = '';
+
+    allocs.forEach(j => {
+      const pct = income > 0 ? Math.min(100, (j.amount/income)*100) : 0;
+      const div = document.createElement('div');
+      div.className = 'jar';
+      div.innerHTML = `
+        <div class="jar-fill ${j.type}" style="width:${pct}%"></div>
+        <div class="jar-top">
+          <div class="jar-name">${j.name}<span class="jar-type ${j.type}">${j.type}</span></div>
+          <div class="jar-amt">${nf(j.amount)}</div>
+        </div>
+        <div class="jar-meta">
+          <span>${j.mode === 'percent' ? j.value + '% of income' : 'fixed amount'}</span>
+          <span>${income>0 ? pct.toFixed(1)+'% of this week' : ''}</span>
+        </div>
+        <div class="jar-actions">
+          <button data-act="edit" data-id="${j.id}">Edit</button>
+          <button data-act="del" data-id="${j.id}" class="danger">Remove</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+
+    container.querySelectorAll('button[data-act="del"]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        jars = jars.filter(j => j.id !== btn.dataset.id);
+        saveJars();
+        renderJars();
+      });
+    });
+    container.querySelectorAll('button[data-act="edit"]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const j = jars.find(x => x.id === btn.dataset.id);
+        if(!j) return;
+        const newName = prompt('Jar name', j.name);
+        if(newName === null) return;
+        const newVal = prompt(j.mode === 'percent' ? 'Percent of income' : 'Fixed amount ($)', j.value);
+        if(newVal === null) return;
+        j.name = newName.trim() || j.name;
+        j.value = parseFloat(newVal) || j.value;
+        saveJars();
+        renderJars();
+      });
+    });
+
+    const totalAllocated = allocs.reduce((s,j)=>s+j.amount,0);
+    const remaining = income - totalAllocated;
+    $('totalVal').textContent = nf(Math.abs(remaining));
+    const stamp = $('totalStamp');
+    if(remaining < -0.005){
+      stamp.classList.add('warn');
+      stamp.querySelector('.tlabel').textContent = 'Over-allocated by';
+    } else {
+      stamp.classList.remove('warn');
+      stamp.querySelector('.tlabel').textContent = 'Left unallocated';
+    }
+
+    $('logBtn').disabled = income <= 0;
+  }
+
+  function renderHistory(){
+    const container = $('history');
+    if(history.length === 0){
+      container.innerHTML = '<div class="empty">No weeks logged yet — log this week once your jars are set up.</div>';
+    } else {
+      container.innerHTML = '';
+      [...history].reverse().forEach(entry => {
+        const spent = entry.allocations.filter(a=>a.type==='expense').reduce((s,a)=>s+a.amount,0);
+        const saved = entry.allocations.filter(a=>a.type==='saving').reduce((s,a)=>s+a.amount,0);
+        const row = document.createElement('div');
+        row.className = 'hist-row';
+        row.innerHTML = `
+          <div class="hist-left">
+            <div class="date">${entry.date}</div>
+            <div class="breakdown">Spent ${nf(spent)} · Saved ${nf(saved)}</div>
+          </div>
+          <div class="hist-right">
+            <span class="amt">${nf(entry.income)}</span>
+            <button class="hist-del" data-id="${entry.id}">delete</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+      container.querySelectorAll('.hist-del').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          history = history.filter(h => h.id !== btn.dataset.id);
+          saveHistory();
+          render();
+        });
+      });
+    }
+
+    const weeks = history.length;
+    const totalSaved = history.reduce((s,h)=> s + h.allocations.filter(a=>a.type==='saving').reduce((x,a)=>x+a.amount,0), 0);
+    const avgIncome = weeks > 0 ? history.reduce((s,h)=>s+h.income,0)/weeks : 0;
+    $('stat-weeks').textContent = weeks;
+    $('stat-saved').textContent = nf(totalSaved);
+    $('stat-avg').textContent = nf(avgIncome);
+  }
+
+  function render(){
+    renderJars();
+    renderHistory();
+  }
+
+  $('income').addEventListener('input', renderJars);
+
+  $('addJarBtn').addEventListener('click', ()=>{
+    const row = document.querySelector('.add-jar');
+    const name = row.querySelector('input[name="name"]').value.trim();
+    const type = row.querySelector('select[name="type"]').value;
+    const mode = row.querySelector('select[name="mode"]').value;
+    const value = parseFloat(row.querySelector('input[name="value"]').value);
+    if(!name || isNaN(value)){
+      alert('Give the jar a name and an amount first.');
+      return;
+    }
+    jars.push({ id: uid(), name, type, mode, value });
+    saveJars();
+    row.querySelector('input[name="name"]').value = '';
+    row.querySelector('input[name="value"]').value = '';
+    renderJars();
+  });
+
+  $('logBtn').addEventListener('click', ()=>{
+    const income = parseFloat($('income').value) || 0;
+    if(income <= 0) return;
+    const allocs = computeAllocations(income);
+    const entry = {
+      id: uid(),
+      date: new Date().toLocaleDateString('en-NZ', { day:'2-digit', month:'short', year:'numeric' }),
+      income,
+      allocations: allocs.map(a => ({ name:a.name, type:a.type, amount:a.amount }))
+    };
+    history.push(entry);
+    saveHistory();
+    $('income').value = '';
+    render();
+  });
+
+  loadState();
+</script>
+</body>
+</html>
